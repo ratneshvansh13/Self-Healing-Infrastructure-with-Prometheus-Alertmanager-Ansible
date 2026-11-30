@@ -1,0 +1,25 @@
+---
+- name: Automated NGINX Self Healing
+  hosts: local
+  gather_facts: false
+
+  tasks:
+    - name: Restart NGINX Docker container
+      ansible.builtin.command:
+        cmd: docker restart nginx
+      register: restart_result
+      changed_when: restart_result.rc == 0
+
+    - name: Wait for NGINX HTTP service to recover
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080
+        method: GET
+        status_code: 200
+      register: nginx_health
+      retries: 10
+      delay: 3
+      until: nginx_health.status == 200
+
+    - name: Display recovery result
+      ansible.builtin.debug:
+        msg: "SUCCESS: NGINX has been automatically recovered."
